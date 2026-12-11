@@ -1,0 +1,423 @@
+:root {
+    --bb-primary: #dc2626;
+    --bb-primary-dark: #991b1b;
+    --bb-primary-soft: #fef2f2;
+    --bb-bg: #f8fafc;
+    --bb-surface: #ffffff;
+    --bb-border: #e2e8f0;
+    --bb-text: #0f172a;
+    --bb-muted: #64748b;
+    --bb-sidebar-w: 260px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--bb-bg);
+    color: var(--bb-text);
+    margin: 0;
+    min-height: 100vh;
+}
+
+/* App Shell Layout */
+.bb-wrapper {
+    display: flex;
+    min-height: 100vh;
+}
+
+.bb-sidebar {
+    width: var(--bb-sidebar-w);
+    background: #0f172a;
+    color: #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1030;
+    transition: transform 0.25s ease;
+}
+
+.bb-brand {
+    padding: 1.5rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    text-decoration: none;
+    color: #ffffff;
+}
+
+.bb-brand-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #ef4444, #b91c1c);
+    display: grid;
+    place-items: center;
+    font-size: 1.25rem;
+    color: #ffffff;
+    box-shadow: 0 6px 16px rgba(220, 38, 38, 0.35);
+    flex-shrink: 0;
+}
+
+.bb-brand-text {
+    line-height: 1.15;
+}
+
+.bb-brand-text strong {
+    display: block;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.bb-brand-text span {
+    font-size: 0.75rem;
+    color: #94a3b8;
+}
+
+.bb-nav {
+    padding: 1.25rem 0.875rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.bb-nav-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #64748b;
+    padding: 0.5rem 0.75rem 0.25rem;
+    font-weight: 700;
+}
+
+.bb-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: 10px;
+    color: #cbd5e1;
+    text-decoration: none;
+    font-size: 0.92rem;
+    font-weight: 500;
+    transition: all 0.18s ease;
+}
+
+.bb-nav-link i {
+    font-size: 1.1rem;
+    width: 20px;
+    text-align: center;
+}
+
+.bb-nav-link:hover {
+    background: rgba(255, 255, 255, 0.07);
+    color: #ffffff;
+}
+
+.bb-nav-link.active {
+    background: linear-gradient(135deg, #dc2626, #b91c1c);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.35);
+}
+
+.bb-sidebar-footer {
+    padding: 1rem 1.25rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.bb-admin-badge {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+}
+
+.bb-admin-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(239, 68, 68, 0.18);
+    color: #fca5a5;
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+}
+
+.bb-admin-name {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #f8fafc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.bb-admin-role {
+    font-size: 0.72rem;
+    color: #94a3b8;
+}
+
+/* Main Content */
+.bb-main {
+    flex: 1;
+    margin-left: var(--bb-sidebar-w);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.bb-topbar {
+    background: var(--bb-surface);
+    border-bottom: 1px solid var(--bb-border);
+    padding: 1rem 1.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+}
+
+.bb-page-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+}
+
+.bb-page-subtitle {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--bb-muted);
+}
+
+.bb-content {
+    padding: 1.75rem;
+    max-width: 1320px;
+    width: 100%;
+    margin: 0 auto;
+}
+
+/* Cards & Surfaces */
+.bb-card {
+    background: var(--bb-surface);
+    border: 1px solid var(--bb-border);
+    border-radius: 16px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.bb-card-header {
+    padding: 1.15rem 1.4rem;
+    border-bottom: 1px solid var(--bb-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.bb-card-body {
+    padding: 1.4rem;
+}
+
+/* KPI Stat Cards */
+.bb-kpi-card {
+    background: var(--bb-surface);
+    border: 1px solid var(--bb-border);
+    border-radius: 16px;
+    padding: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.bb-kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+}
+
+.bb-kpi-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    font-size: 1.35rem;
+    flex-shrink: 0;
+}
+
+.bb-kpi-value {
+    font-size: 1.55rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--bb-text);
+}
+
+.bb-kpi-label {
+    font-size: 0.82rem;
+    color: var(--bb-muted);
+    margin-top: 0.2rem;
+}
+
+/* Blood Group Stock Cards */
+.bb-stock-card {
+    background: var(--bb-surface);
+    border: 1px solid var(--bb-border);
+    border-radius: 16px;
+    padding: 1.25rem;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.bb-stock-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.07);
+    border-color: #fecaca;
+}
+
+.bb-blood-badge {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background: var(--bb-primary-soft);
+    color: var(--bb-primary);
+    font-weight: 800;
+    font-size: 1.2rem;
+    display: grid;
+    place-items: center;
+    border: 1px solid #fecaca;
+}
+
+.bb-stock-units {
+    font-size: 1.65rem;
+    font-weight: 800;
+    color: var(--bb-text);
+    line-height: 1.1;
+}
+
+/* Forms */
+.form-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 0.4rem;
+}
+
+.form-control,
+.form-select {
+    border-radius: 10px;
+    border-color: #cbd5e1;
+    padding: 0.62rem 0.85rem;
+    font-size: 0.94rem;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--bb-primary);
+    box-shadow: 0 0 0 0.2rem rgba(220, 38, 38, 0.15);
+}
+
+/* Hide browser-native password reveal button so only our toggle shows */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+    display: none;
+}
+
+.btn-bb-primary {
+    background: linear-gradient(135deg, #dc2626, #b91c1c);
+    border: none;
+    color: #ffffff;
+    font-weight: 600;
+    border-radius: 10px;
+    padding: 0.65rem 1.25rem;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.btn-bb-primary:hover {
+    background: linear-gradient(135deg, #b91c1c, #991b1b);
+    color: #ffffff;
+    box-shadow: 0 6px 16px rgba(220, 38, 38, 0.28);
+}
+
+/* Tables */
+.bb-table thead th {
+    background: #f8fafc;
+    color: #475569;
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 700;
+    border-bottom: 1px solid var(--bb-border);
+    padding: 0.85rem 1rem;
+}
+
+.bb-table tbody td {
+    padding: 0.9rem 1rem;
+    vertical-align: middle;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 0.92rem;
+}
+
+/* Login Page */
+.bb-login-page {
+    min-height: 100vh;
+    background: radial-gradient(circle at top right, #fee2e2 0%, #f8fafc 45%, #f1f5f9 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+}
+
+.bb-login-card {
+    max-width: 920px;
+    width: 100%;
+    background: #ffffff;
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.12);
+    border: 1px solid rgba(226, 232, 240, 0.9);
+}
+
+.bb-login-hero {
+    background: linear-gradient(155deg, #dc2626 0%, #991b1b 55%, #450a0a 100%);
+    color: #ffffff;
+    padding: 2.75rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+/* Mobile Responsive */
+@media (max-width: 991.98px) {
+    .bb-sidebar {
+        transform: translateX(-100%);
+    }
+
+    .bb-sidebar.show {
+        transform: translateX(0);
+    }
+
+    .bb-main {
+        margin-left: 0;
+    }
+
+    .bb-content {
+        padding: 1.15rem;
+    }
+}
