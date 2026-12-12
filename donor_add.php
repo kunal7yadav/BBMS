@@ -85,7 +85,11 @@ if (isset($_POST['save'])) {
                 $msgType = "success";
             } catch (Throwable $e) {
                 mysqli_rollback($conn);
-                $msg = "Transaction failed and was rolled back: " . $e->getMessage();
+                if (strpos($e->getMessage(), 'is_verified') !== false || strpos($e->getMessage(), 'verification_status') !== false) {
+                    $msg = "Database migration is needed before adding donors. Please open run_migration.php (or run migration.sql) first.";
+                } else {
+                    $msg = "Transaction failed and was rolled back: " . $e->getMessage();
+                }
                 $msgType = "error";
             }
         }

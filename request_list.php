@@ -173,8 +173,9 @@ include "includes/header.php";
 </section>
 
 <?php if ($migrationPending) { ?>
-    <div class="px-4 py-3 rounded-md border border-yellow-600/20 bg-light-warning-container text-light-on-warning-container text-body-md" role="alert">
-        <strong>Notice:</strong> Phase 2 database columns (`urgency`, `required_by`, `reason`) are not in your database yet. Please run the Phase 2 SQL from <code>migration.sql</code> in TiDB Cloud.
+    <div class="px-4 py-3 rounded-md border border-yellow-600/20 bg-light-warning-container text-light-on-warning-container flex flex-wrap items-center justify-between gap-2 text-body-md" role="alert">
+        <span><strong>Notice:</strong> Phase 2 database columns (<code>urgency</code>, <code>required_by</code>, <code>reason</code>) are not in your database yet.</span>
+        <a href="run_migration.php" class="px-3 py-1 rounded bg-light-secondary text-white font-label text-label-sm">Run Migration Now</a>
     </div>
 <?php } ?>
 
