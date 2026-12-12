@@ -1,6 +1,7 @@
 -- ==========================================================
 -- RaktSetu Blood Bank Management System - Combined Migration
--- Run this file in phpMyAdmin (SQL tab) on database: bloodbank
+-- TiDB Cloud & MySQL/MariaDB compatible (single-action ALTERs)
+-- Run this file in TiDB Cloud SQL Editor or phpMyAdmin on: bloodbank
 -- ==========================================================
 
 -- ----------------------------------------------------------
@@ -18,17 +19,13 @@ CREATE TABLE IF NOT EXISTS hospital_login (
         ON DELETE CASCADE
 );
 
-ALTER TABLE donation
-    ADD COLUMN verification_status ENUM('Pending','Verified','Rejected') NOT NULL DEFAULT 'Pending',
-    ADD COLUMN verified_by INT NULL,
-    ADD COLUMN verified_at DATETIME NULL,
-    ADD COLUMN remarks VARCHAR(255) NULL,
-    ADD CONSTRAINT fk_donation_verified_by
-        FOREIGN KEY (verified_by) REFERENCES hospital(hospital_id)
-        ON DELETE SET NULL;
+ALTER TABLE donation ADD COLUMN verification_status ENUM('Pending','Verified','Rejected') NOT NULL DEFAULT 'Pending';
+ALTER TABLE donation ADD COLUMN verified_by INT NULL;
+ALTER TABLE donation ADD COLUMN verified_at DATETIME NULL;
+ALTER TABLE donation ADD COLUMN remarks VARCHAR(255) NULL;
+ALTER TABLE donation ADD CONSTRAINT fk_donation_verified_by FOREIGN KEY (verified_by) REFERENCES hospital(hospital_id) ON DELETE SET NULL;
 
-ALTER TABLE donor
-    ADD COLUMN is_verified TINYINT(1) NOT NULL DEFAULT 0;
+ALTER TABLE donor ADD COLUMN is_verified TINYINT(1) NOT NULL DEFAULT 0;
 
 -- Mark all existing historical donations and donors as Verified so old data keeps working
 UPDATE donation SET verification_status = 'Verified' WHERE verification_status = 'Pending';
@@ -38,10 +35,9 @@ UPDATE donor SET is_verified = 1;
 -- PHASE 2: Request Urgency, Required-by Date, Reason & View
 -- ----------------------------------------------------------
 
-ALTER TABLE blood_request
-    ADD COLUMN urgency ENUM('Normal','Urgent','Emergency') NOT NULL DEFAULT 'Normal',
-    ADD COLUMN required_by DATE NULL,
-    ADD COLUMN reason VARCHAR(255) NULL;
+ALTER TABLE blood_request ADD COLUMN urgency ENUM('Normal','Urgent','Emergency') NOT NULL DEFAULT 'Normal';
+ALTER TABLE blood_request ADD COLUMN required_by DATE NULL;
+ALTER TABLE blood_request ADD COLUMN reason VARCHAR(255) NULL;
 
 CREATE OR REPLACE VIEW v_blood_requests AS
 SELECT b.request_id,

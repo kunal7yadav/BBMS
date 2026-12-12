@@ -85,7 +85,7 @@ if (isset($_POST['save'])) {
                 $msgType = "success";
             } catch (Throwable $e) {
                 mysqli_rollback($conn);
-                $msg = "Transaction failed and was rolled back. Please try again.";
+                $msg = "Transaction failed and was rolled back: " . $e->getMessage();
                 $msgType = "error";
             }
         }
