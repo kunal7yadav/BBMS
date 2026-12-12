@@ -2,6 +2,10 @@ FROM php:8.2-apache
 
 RUN docker-php-ext-install mysqli && a2enmod rewrite
 
+# Prefer index.php over index.html so / opens the PHP app directly
+RUN echo "DirectoryIndex index.php index.html" > /etc/apache2/conf-available/dirindex.conf \
+    && a2enconf dirindex
+
 COPY . /var/www/html/
 RUN chown -R www-data:www-data /var/www/html
 
