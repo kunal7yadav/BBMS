@@ -85,25 +85,75 @@ if ($searchName !== '') {
     $params[] = "%" . $searchName . "%";
 }
 
-$cntStmt = mysqli_prepare($conn, "SELECT COUNT(*) AS total FROM v_blood_requests" . $where);
-if ($types !== "") {
-    mysqli_stmt_bind_param($cntStmt, $types, ...$params);
-}
-mysqli_stmt_execute($cntStmt);
-$totalRows  = (int)(mysqli_fetch_assoc(mysqli_stmt_get_result($cntStmt))['total'] ?? 0);
-$totalPages = max(1, (int)ceil($totalRows / $perPage));
+$migrationPending = false;
+$totalRows = 0;
+$totalPages = 1;
+$list = false;
 
-// Sort Pending requests first, then Emergency -> Urgent -> Normal
-$sql = "SELECT request_id, recipient_name, hospital_name, blood_group, units_needed, urgency, required_by, reason, request_date, status
-        FROM v_blood_requests"
-        . $where .
-        " ORDER BY (status = 'Pending') DESC, FIELD(urgency, 'Emergency', 'Urgent', 'Normal') ASC, request_id DESC LIMIT ? OFFSET ?";
-$stmt = mysqli_prepare($conn, $sql);
-$typesPage = $types . "ii";
-$paramsPage = array_merge($params, [$perPage, $offset]);
-mysqli_stmt_bind_param($stmt, $typesPage, ...$paramsPage);
-mysqli_stmt_execute($stmt);
-$list = mysqli_stmt_get_result($stmt);
+try {
+    $cntStmt = mysqli_prepare($conn, "SELECT COUNT(*) AS total FROM v_blood_requests" . $where);
+    if ($types !== "") {
+        mysqli_stmt_bind_param($cntStmt, $types, ...$params);
+    }
+    mysqli_stmt_execute($cntStmt);
+    $totalRows  = (int)(mysqli_fetch_assoc(mysqli_stmt_get_result($cntStmt))['total'] ?? 0);
+    $totalPages = max(1, (int)ceil($totalRows / $perPage));
+
+    // Sort Pending requests first, then Emergency -> Urgent -> Normal
+    $sql = "SELECT request_id, recipient_name, hospital_name, blood_group, units_needed, urgency, required_by, reason, request_date, status
+            FROM v_blood_requests"
+            . $where .
+            " ORDER BY (status = 'Pending') DESC, FIELD(urgency, 'Emergency', 'Urgent', 'Normal') ASC, request_id DESC LIMIT ? OFFSET ?";
+    $stmt = mysqli_prepare($conn, $sql);
+    $typesPage = $types . "ii";
+    $paramsPage = array_merge($params, [$perPage, $offset]);
+    mysqli_stmt_bind_param($stmt, $typesPage, ...$paramsPage);
+    mysqli_stmt_execute($stmt);
+    $list = mysqli_stmt_get_result($stmt);
+} catch (Throwable $e) {
+    // Fallback if Phase 2 migration.sql has not been run yet
+    $migrationPending = true;
+    $fbWhere = " WHERE 1=1";
+    $fbTypes = "";
+    $fbParams = [];
+    if (in_array($filterStatus, ['Pending', 'Approved', 'Rejected'], true)) {
+        $fbWhere .= " AND b.status = ?";
+        $fbTypes .= "s";
+        $fbParams[] = $filterStatus;
+    }
+    if ($filterBg !== '' && is_valid_blood_group($filterBg)) {
+        $fbWhere .= " AND b.blood_group = ?";
+        $fbTypes .= "s";
+        $fbParams[] = $filterBg;
+    }
+    if ($searchName !== '') {
+        $fbWhere .= " AND r.name LIKE ?";
+        $fbTypes .= "s";
+        $fbParams[] = "%" . $searchName . "%";
+    }
+
+    $cntStmt = mysqli_prepare($conn, "SELECT COUNT(*) AS total FROM blood_request b JOIN recipient r ON b.recipient_id = r.recipient_id" . $fbWhere);
+    if ($fbTypes !== "") {
+        mysqli_stmt_bind_param($cntStmt, $fbTypes, ...$fbParams);
+    }
+    mysqli_stmt_execute($cntStmt);
+    $totalRows  = (int)(mysqli_fetch_assoc(mysqli_stmt_get_result($cntStmt))['total'] ?? 0);
+    $totalPages = max(1, (int)ceil($totalRows / $perPage));
+
+    $fbSql = "SELECT b.request_id, r.name AS recipient_name, h.hospital_name, b.blood_group, b.units_needed,
+                     'Normal' AS urgency, NULL AS required_by, NULL AS reason, b.request_date, b.status
+              FROM blood_request b
+              JOIN recipient r ON b.recipient_id = r.recipient_id
+              LEFT JOIN hospital h ON r.hospital_id = h.hospital_id"
+              . $fbWhere .
+              " ORDER BY (b.status = 'Pending') DESC, b.request_id DESC LIMIT ? OFFSET ?";
+    $stmt = mysqli_prepare($conn, $fbSql);
+    $fbTypesPage = $fbTypes . "ii";
+    $fbParamsPage = array_merge($fbParams, [$perPage, $offset]);
+    mysqli_stmt_bind_param($stmt, $fbTypesPage, ...$fbParamsPage);
+    mysqli_stmt_execute($stmt);
+    $list = mysqli_stmt_get_result($stmt);
+}
 
 $pageTitle = "Blood Requests";
 include "includes/header.php";
@@ -121,6 +171,12 @@ include "includes/header.php";
         <span>New Request</span>
     </a>
 </section>
+
+<?php if ($migrationPending) { ?>
+    <div class="px-4 py-3 rounded-md border border-yellow-600/20 bg-light-warning-container text-light-on-warning-container text-body-md" role="alert">
+        <strong>Notice:</strong> Phase 2 database columns (`urgency`, `required_by`, `reason`) are not in your database yet. Please run the Phase 2 SQL from <code>migration.sql</code> in TiDB Cloud.
+    </div>
+<?php } ?>
 
 <?php if ($msg != "") {
     $alertClass = $msgType === 'success'
