@@ -14,7 +14,15 @@ if (!$conn) {
     die("MySQLi initialization failed.");
 }
 
-if (!@mysqli_real_connect($conn, $dbHost, $dbUser, $dbPass, $dbName, $dbPort)) {
+$flags = 0;
+$isLocal = ($dbHost === 'localhost' || $dbHost === '127.0.0.1');
+if (!$isLocal || getenv('DB_SSL') === 'true') {
+    $caPath = file_exists('/etc/ssl/certs/ca-certificates.crt') ? '/etc/ssl/certs/ca-certificates.crt' : null;
+    mysqli_ssl_set($conn, null, null, $caPath, null, null);
+    $flags = MYSQLI_CLIENT_SSL;
+}
+
+if (!@mysqli_real_connect($conn, $dbHost, $dbUser, $dbPass, $dbName, $dbPort, null, $flags)) {
     die("Database connection failed: " . mysqli_connect_error());
 }
 
