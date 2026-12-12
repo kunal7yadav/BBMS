@@ -6,6 +6,7 @@ $adminName = $_SESSION['admin'] ?? 'Admin';
 $adminInitial = strtoupper(substr($adminName, 0, 1));
 
 $pendingNavCount = 0;
+$pendingVerifNavCount = 0;
 $bbNotifications = [];
 
 if (isset($conn) && $conn) {
@@ -13,6 +14,12 @@ if (isset($conn) && $conn) {
     if ($pendingRes) {
         $pendingRow = mysqli_fetch_assoc($pendingRes);
         $pendingNavCount = (int)($pendingRow['c'] ?? 0);
+    }
+
+    $verifRes = @mysqli_query($conn, "SELECT COUNT(*) AS c FROM donation WHERE verification_status='Pending'");
+    if ($verifRes) {
+        $verifRow = mysqli_fetch_assoc($verifRes);
+        $pendingVerifNavCount = (int)($verifRow['c'] ?? 0);
     }
 
     // Urgent & Low stock donor alerts

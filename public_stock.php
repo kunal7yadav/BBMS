@@ -87,6 +87,9 @@ $isUserLoggedIn = isset($_SESSION['user_id']) && ($_SESSION['user_role'] ?? '') 
             <a href="user_signup.php" class="px-3.5 py-2 rounded bg-light-primary text-white text-sm font-medium hover:bg-light-on-primary-container transition-colors">
                 User Signup
             </a>
+            <a href="hospital_login.php" class="hidden sm:inline-block px-3 py-2 text-xs text-light-on-surface-variant hover:text-light-secondary">
+                Hospital Login
+            </a>
             <a href="login.php" class="hidden sm:inline-block px-3 py-2 text-xs text-light-on-surface-variant hover:text-light-secondary">
                 Admin Login
             </a>

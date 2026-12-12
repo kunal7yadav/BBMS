@@ -30,6 +30,7 @@ while ($row = mysqli_fetch_assoc($result)) {
 
 $donorCount = (int)(mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS c FROM donor"))['c'] ?? 0);
 $recipientCount = (int)(mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS c FROM recipient"))['c'] ?? 0);
+$pendingVerifCount = (int)(mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS c FROM donation WHERE verification_status='Pending'"))['c'] ?? 0);
 $pendingCount = (int)(mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS c FROM blood_request WHERE status='Pending'"))['c'] ?? 0);
 
 $recentRequests = mysqli_query($conn, "SELECT b.request_id, r.name, b.blood_group, b.units_needed, b.request_date, b.status
@@ -80,7 +81,7 @@ include "includes/header.php";
 <?php } ?>
 
 <!-- Phase 4 KPI Counts Strip -->
-<section aria-label="Inventory Summary" class="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+<section aria-label="Inventory Summary" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-gutter-md items-stretch">
     <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 flex flex-col gap-1">
         <span class="font-label text-label-md text-light-on-surface-variant">Total Units Available</span>
         <span class="font-headline text-headline-md text-light-secondary tabular-nums"><?php echo $totalUnits; ?></span>
@@ -94,6 +95,10 @@ include "includes/header.php";
         <span class="font-headline text-headline-md text-light-secondary tabular-nums"><?php echo $recipientCount; ?></span>
     </div>
     <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 flex flex-col gap-1">
+        <span class="font-label text-label-md text-light-on-surface-variant">Pending Verifications</span>
+        <span class="font-headline text-headline-md text-light-warning tabular-nums"><?php echo $pendingVerifCount; ?></span>
+    </div>
+    <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 flex flex-col gap-1 col-span-2 md:col-span-1">
         <span class="font-label text-label-md text-light-on-surface-variant">Pending Requests</span>
         <span class="font-headline text-headline-md text-light-primary tabular-nums"><?php echo $pendingCount; ?></span>
     </div>

@@ -51,7 +51,40 @@ if (isset($_POST['delete_id'])) {
     }
 }
 
+// Add Hospital Login Account (hashed with password_hash)
+if (isset($_POST['create_login'])) {
+    $hId      = (int)($_POST['hospital_id'] ?? 0);
+    $username = trim($_POST['username'] ?? '');
+    $password = $_POST['password'] ?? '';
+
+    if ($hId <= 0 || $username === '' || $password === '') {
+        $msg = "Hospital, username, and password are required.";
+        $msgType = "error";
+    } elseif (strlen($password) < 4) {
+        $msg = "Hospital account password must be at least 4 characters.";
+        $msgType = "error";
+    } else {
+        $chk = mysqli_prepare($conn, "SELECT hospital_login_id FROM hospital_login WHERE username=?");
+        mysqli_stmt_bind_param($chk, "s", $username);
+        mysqli_stmt_execute($chk);
+        mysqli_stmt_store_result($chk);
+
+        if (mysqli_stmt_num_rows($chk) > 0) {
+            $msg = "Hospital username '{$username}' already exists.";
+            $msgType = "error";
+        } else {
+            $hash = password_hash($password, PASSWORD_DEFAULT);
+            $ins = mysqli_prepare($conn, "INSERT INTO hospital_login (hospital_id, username, password) VALUES (?, ?, ?)");
+            mysqli_stmt_bind_param($ins, "iss", $hId, $username, $hash);
+            mysqli_stmt_execute($ins);
+            $msg = "Hospital login '{$username}' created successfully.";
+            $msgType = "success";
+        }
+    }
+}
+
 $hospitals = mysqli_query($conn, "SELECT * FROM hospital ORDER BY hospital_id DESC");
+$hospitalDropdown = mysqli_query($conn, "SELECT hospital_id, hospital_name FROM hospital ORDER BY hospital_name ASC");
 
 $pageTitle = "Hospitals";
 include "includes/header.php";
@@ -169,6 +202,43 @@ include "includes/header.php";
                 </tbody>
             </table>
         </div>
+    </div>
+
+    <!-- Create Hospital Login Account -->
+    <div class="lg:col-span-12 bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+        <div class="px-5 py-4 border-b border-light-outline-variant flex items-center gap-2">
+            <span class="material-symbols-outlined text-light-primary text-[20px]" aria-hidden="true">vpn_key</span>
+            <div>
+                <h2 class="font-headline text-headline-sm text-light-secondary">Create Hospital Login Account</h2>
+                <p class="text-body-sm text-light-on-surface-variant">Allow a partner hospital to log into the Hospital Verification Portal (passwords hashed securely).</p>
+            </div>
+        </div>
+        <form method="post" class="p-5 grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
+            <div class="sm:col-span-4">
+                <label for="login_hospital_id" class="block font-label text-label-md text-light-on-surface mb-1">Select Hospital *</label>
+                <select id="login_hospital_id" name="hospital_id" required class="w-full rounded bg-light-surface border border-light-outline-variant px-3 py-2 text-body-md">
+                    <option value="">Choose hospital...</option>
+                    <?php while ($hd = mysqli_fetch_assoc($hospitalDropdown)) {
+                        echo "<option value='" . (int)$hd['hospital_id'] . "'>" . e($hd['hospital_name']) . "</option>";
+                    } ?>
+                </select>
+            </div>
+            <div class="sm:col-span-3">
+                <label for="h_username" class="block font-label text-label-md text-light-on-surface mb-1">Username *</label>
+                <input type="text" id="h_username" name="username" required placeholder="e.g. citycare_hosp"
+                       class="w-full rounded bg-light-surface border border-light-outline-variant px-3 py-2 text-body-md">
+            </div>
+            <div class="sm:col-span-3">
+                <label for="h_password" class="block font-label text-label-md text-light-on-surface mb-1">Password *</label>
+                <input type="password" id="h_password" name="password" required minlength="4" placeholder="Min 4 characters"
+                       class="w-full rounded bg-light-surface border border-light-outline-variant px-3 py-2 text-body-md">
+            </div>
+            <div class="sm:col-span-2">
+                <button type="submit" name="create_login" class="w-full px-4 py-2.5 rounded bg-light-secondary text-white font-label text-label-lg hover:opacity-95">
+                    Create Login
+                </button>
+            </div>
+        </form>
     </div>
 </section>
 

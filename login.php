@@ -155,7 +155,8 @@ if (isset($_POST['login'])) {
 
         <div class="mt-6 pt-4 border-t border-light-outline-variant flex items-center justify-between text-xs text-light-on-surface-variant">
             <a href="public_stock.php" class="hover:text-light-secondary font-medium">Public Blood Stock</a>
-            <a href="user_login.php" class="text-light-primary hover:underline font-medium">User Portal Login</a>
+            <a href="hospital_login.php" class="hover:text-light-secondary font-medium">Hospital Login</a>
+            <a href="user_login.php" class="text-light-primary hover:underline font-medium">User Portal</a>
         </div>
     </div>
 </div>

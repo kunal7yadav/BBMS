@@ -51,20 +51,21 @@ if (isset($_POST['save'])) {
             $msg = "Donor '{$existingDonor['name']}' is not eligible yet. Last donated on {$existingDonor['last_donation_date']} ({$daysAgo} days ago). Please wait {$waitDays} more day(s) (90-day rule).";
             $msgType = "error";
         } else {
-            // Use a database transaction so donor, donation, and stock update together
+            // Use a database transaction so donor and Pending donation save together
+            // (blood_stock is NOT increased until a hospital verifies the donation)
             mysqli_begin_transaction($conn);
             try {
                 if ($existingDonor) {
-                    // Reuse existing donor and update last_donation_date
+                    // Reuse existing donor and update last_donation_date (mark pending verification)
                     $donor_id = (int)$existingDonor['donor_id'];
-                    $s1 = mysqli_prepare($conn, "UPDATE donor SET name=?, age=?, gender=?, blood_group=?, address=?, last_donation_date=? WHERE donor_id=?");
+                    $s1 = mysqli_prepare($conn, "UPDATE donor SET name=?, age=?, gender=?, blood_group=?, address=?, last_donation_date=?, is_verified=0 WHERE donor_id=?");
                     mysqli_stmt_bind_param($s1, "sissssi", $name, $age, $gender, $bg, $addr, $today, $donor_id);
                     if (!mysqli_stmt_execute($s1)) {
                         throw new Exception("Failed to update donor.");
                     }
                 } else {
-                    // 1. Save new donor
-                    $s1 = mysqli_prepare($conn, "INSERT INTO donor (name, age, gender, blood_group, phone, address, last_donation_date) VALUES (?,?,?,?,?,?,?)");
+                    // 1. Save new donor (is_verified = 0 until hospital verifies)
+                    $s1 = mysqli_prepare($conn, "INSERT INTO donor (name, age, gender, blood_group, phone, address, last_donation_date, is_verified) VALUES (?,?,?,?,?,?,?,0)");
                     mysqli_stmt_bind_param($s1, "sisssss", $name, $age, $gender, $bg, $phone, $addr, $today);
                     if (!mysqli_stmt_execute($s1)) {
                         throw new Exception("Failed to save donor.");
@@ -72,22 +73,15 @@ if (isset($_POST['save'])) {
                     $donor_id = mysqli_insert_id($conn);
                 }
 
-                // 2. Save donation record
-                $s2 = mysqli_prepare($conn, "INSERT INTO donation (donor_id, camp_id, donation_date, units_donated) VALUES (?,?,?,?)");
+                // 2. Save donation record as Pending (stock increases after hospital verification)
+                $s2 = mysqli_prepare($conn, "INSERT INTO donation (donor_id, camp_id, donation_date, units_donated, verification_status) VALUES (?,?,?,?,'Pending')");
                 mysqli_stmt_bind_param($s2, "iisi", $donor_id, $camp, $today, $units);
                 if (!mysqli_stmt_execute($s2)) {
                     throw new Exception("Failed to save donation.");
                 }
 
-                // 3. Increase blood stock
-                $s3 = mysqli_prepare($conn, "UPDATE blood_stock SET units_available = units_available + ?, last_updated = ? WHERE blood_group = ?");
-                mysqli_stmt_bind_param($s3, "iss", $units, $today, $bg);
-                if (!mysqli_stmt_execute($s3)) {
-                    throw new Exception("Failed to update blood stock.");
-                }
-
                 mysqli_commit($conn);
-                $msg = "Donor '{$name}' added successfully and {$units} unit(s) of {$bg} added to stock.";
+                $msg = "Donor '{$name}' and {$units} unit(s) of {$bg} recorded as Pending. Stock will increase once a hospital verifies the donation.";
                 $msgType = "success";
             } catch (Throwable $e) {
                 mysqli_rollback($conn);
@@ -133,6 +127,31 @@ include "includes/header.php";
         </button>
     </div>
 <?php } ?>
+
+<!-- Step-by-step indicator -->
+<section class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <div class="bg-light-surface-container-lowest border border-light-primary/30 rounded-md px-4 py-3 flex items-center gap-3">
+        <span class="w-7 h-7 rounded-full bg-light-primary text-white text-xs font-bold flex items-center justify-center shrink-0">1</span>
+        <div>
+            <div class="font-label text-label-md text-light-secondary">Donor Details</div>
+            <div class="text-body-sm text-light-on-surface-variant">Age 18–65 &amp; 10-digit phone</div>
+        </div>
+    </div>
+    <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-4 py-3 flex items-center gap-3">
+        <span class="w-7 h-7 rounded-full bg-light-secondary text-white text-xs font-bold flex items-center justify-center shrink-0">2</span>
+        <div>
+            <div class="font-label text-label-md text-light-secondary">Donation &amp; Camp</div>
+            <div class="text-body-sm text-light-on-surface-variant">Blood group, units &amp; camp</div>
+        </div>
+    </div>
+    <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-4 py-3 flex items-center gap-3">
+        <span class="w-7 h-7 rounded-full bg-light-surface-container text-light-on-surface-variant text-xs font-bold flex items-center justify-center shrink-0">3</span>
+        <div>
+            <div class="font-label text-label-md text-light-secondary">Hospital Verification</div>
+            <div class="text-body-sm text-light-on-surface-variant">Stock updates after approval</div>
+        </div>
+    </div>
+</section>
 
 <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
     <div class="lg:col-span-8 bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
