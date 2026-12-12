@@ -30,7 +30,10 @@ while ($row = mysqli_fetch_assoc($result)) {
 
 $donorCount = (int)(mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS c FROM donor"))['c'] ?? 0);
 $recipientCount = (int)(mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS c FROM recipient"))['c'] ?? 0);
-$pendingVerifCount = (int)(mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS c FROM donation WHERE verification_status='Pending'"))['c'] ?? 0);
+$pendingVerifCount = 0;
+try {
+    $pendingVerifCount = (int)(mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS c FROM donation WHERE verification_status='Pending'"))['c'] ?? 0);
+} catch (Throwable $e) {}
 $pendingCount = (int)(mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS c FROM blood_request WHERE status='Pending'"))['c'] ?? 0);
 
 $recentRequests = mysqli_query($conn, "SELECT b.request_id, r.name, b.blood_group, b.units_needed, b.request_date, b.status

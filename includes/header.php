@@ -10,47 +10,53 @@ $pendingVerifNavCount = 0;
 $bbNotifications = [];
 
 if (isset($conn) && $conn) {
-    $pendingRes = @mysqli_query($conn, "SELECT COUNT(*) AS c FROM blood_request WHERE status='Pending'");
-    if ($pendingRes) {
-        $pendingRow = mysqli_fetch_assoc($pendingRes);
-        $pendingNavCount = (int)($pendingRow['c'] ?? 0);
-    }
+    try {
+        $pendingRes = mysqli_query($conn, "SELECT COUNT(*) AS c FROM blood_request WHERE status='Pending'");
+        if ($pendingRes) {
+            $pendingRow = mysqli_fetch_assoc($pendingRes);
+            $pendingNavCount = (int)($pendingRow['c'] ?? 0);
+        }
+    } catch (Throwable $e) {}
 
-    $verifRes = @mysqli_query($conn, "SELECT COUNT(*) AS c FROM donation WHERE verification_status='Pending'");
-    if ($verifRes) {
-        $verifRow = mysqli_fetch_assoc($verifRes);
-        $pendingVerifNavCount = (int)($verifRow['c'] ?? 0);
-    }
+    try {
+        $verifRes = mysqli_query($conn, "SELECT COUNT(*) AS c FROM donation WHERE verification_status='Pending'");
+        if ($verifRes) {
+            $verifRow = mysqli_fetch_assoc($verifRes);
+            $pendingVerifNavCount = (int)($verifRow['c'] ?? 0);
+        }
+    } catch (Throwable $e) {}
 
     // Urgent & Low stock donor alerts
-    $stockAlertRes = @mysqli_query($conn, "SELECT blood_group, units_available FROM blood_stock WHERE units_available < 10 ORDER BY units_available ASC, blood_group ASC");
-    if ($stockAlertRes) {
-        while ($sa = mysqli_fetch_assoc($stockAlertRes)) {
-            $u = (int)$sa['units_available'];
-            $bg = $sa['blood_group'];
-            if ($u <= 2) {
-                $bbNotifications[] = [
-                    'type' => 'Urgent',
-                    'badgeClass' => 'bg-light-error-container text-light-on-error-container',
-                    'icon' => 'emergency',
-                    'iconColor' => 'text-light-primary',
-                    'title' => "Urgent Donor Required: {$bg}",
-                    'desc' => $u <= 0 ? "Out of stock! Immediate {$bg} donors needed." : "Critically low: only {$u} unit(s) remaining.",
-                    'href' => 'donor_add.php'
-                ];
-            } else {
-                $bbNotifications[] = [
-                    'type' => 'Donor Needed',
-                    'badgeClass' => 'bg-light-info-container text-light-on-info-container',
-                    'icon' => 'volunteer_activism',
-                    'iconColor' => 'text-light-info',
-                    'title' => "Donor Needed: {$bg} Low Stock",
-                    'desc' => "Only {$u} unit(s) available. Schedule {$bg} donors.",
-                    'href' => 'donor_add.php'
-                ];
+    try {
+        $stockAlertRes = mysqli_query($conn, "SELECT blood_group, units_available FROM blood_stock WHERE units_available < 10 ORDER BY units_available ASC, blood_group ASC");
+        if ($stockAlertRes) {
+            while ($sa = mysqli_fetch_assoc($stockAlertRes)) {
+                $u = (int)$sa['units_available'];
+                $bg = $sa['blood_group'];
+                if ($u <= 2) {
+                    $bbNotifications[] = [
+                        'type' => 'Urgent',
+                        'badgeClass' => 'bg-light-error-container text-light-on-error-container',
+                        'icon' => 'emergency',
+                        'iconColor' => 'text-light-primary',
+                        'title' => "Urgent Donor Required: {$bg}",
+                        'desc' => $u <= 0 ? "Out of stock! Immediate {$bg} donors needed." : "Critically low: only {$u} unit(s) remaining.",
+                        'href' => 'donor_add.php'
+                    ];
+                } else {
+                    $bbNotifications[] = [
+                        'type' => 'Donor Needed',
+                        'badgeClass' => 'bg-light-info-container text-light-on-info-container',
+                        'icon' => 'volunteer_activism',
+                        'iconColor' => 'text-light-info',
+                        'title' => "Donor Needed: {$bg} Low Stock",
+                        'desc' => "Only {$u} unit(s) available. Schedule {$bg} donors.",
+                        'href' => 'donor_add.php'
+                    ];
+                }
             }
         }
-    }
+    } catch (Throwable $e) {}
 
     // Important pending request alerts
     if ($pendingNavCount > 0) {
