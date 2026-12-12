@@ -312,6 +312,11 @@ $notifCount = count($bbNotifications);
                     <span class="material-symbols-outlined text-[20px] shrink-0" <?php echo $currentPage === 'admin_add.php' ? 'style="font-variation-settings: \'FILL\' 1;"' : ''; ?> aria-hidden="true">admin_panel_settings</span>
                     <span class="sidebar-label">Add Admin</span>
                 </a>
+
+                <a href="run_migration.php" <?php echo $currentPage === 'run_migration.php' ? 'aria-current="page"' : ''; ?> class="nav-transition flex items-center gap-gutter-sm px-3 py-2.5 rounded <?php echo $currentPage === 'run_migration.php' ? 'bg-light-primary-container text-light-on-primary-container' : 'text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-secondary'; ?> font-label text-label-lg transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-[20px] shrink-0" <?php echo $currentPage === 'run_migration.php' ? 'style="font-variation-settings: \'FILL\' 1;"' : ''; ?> aria-hidden="true">database</span>
+                    <span class="sidebar-label">Run Migration</span>
+                </a>
             </nav>
         </div>
 

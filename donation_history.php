@@ -33,32 +33,77 @@ if (in_array($filterStatus, ['Pending', 'Verified', 'Rejected'], true)) {
     $params[] = $filterStatus;
 }
 
-$cntSql = "SELECT COUNT(*) AS total FROM donation d JOIN donor dn ON d.donor_id = dn.donor_id" . $where;
-$cntStmt = mysqli_prepare($conn, $cntSql);
-if ($types !== "") {
-    mysqli_stmt_bind_param($cntStmt, $types, ...$params);
+$migrationPending = false;
+$totalRows = 0;
+$totalPages = 1;
+$history = false;
+
+try {
+    $cntSql = "SELECT COUNT(*) AS total FROM donation d JOIN donor dn ON d.donor_id = dn.donor_id" . $where;
+    $cntStmt = mysqli_prepare($conn, $cntSql);
+    if ($types !== "") {
+        mysqli_stmt_bind_param($cntStmt, $types, ...$params);
+    }
+    mysqli_stmt_execute($cntStmt);
+    $totalRows  = (int)(mysqli_fetch_assoc(mysqli_stmt_get_result($cntStmt))['total'] ?? 0);
+    $totalPages = max(1, (int)ceil($totalRows / $perPage));
+
+    $sql = "SELECT d.donation_id, d.donation_date, d.units_donated, d.verification_status, d.verified_at, d.remarks,
+                   dn.donor_id, dn.name AS donor_name, dn.blood_group, dn.phone,
+                   c.camp_name, c.location,
+                   h.hospital_name AS verified_hospital
+            FROM donation d
+            JOIN donor dn ON d.donor_id = dn.donor_id
+            LEFT JOIN blood_camp c ON d.camp_id = c.camp_id
+            LEFT JOIN hospital h ON d.verified_by = h.hospital_id"
+            . $where .
+            " ORDER BY d.donation_id DESC LIMIT ? OFFSET ?";
+
+    $stmt = mysqli_prepare($conn, $sql);
+    $typesPage = $types . "ii";
+    $paramsPage = array_merge($params, [$perPage, $offset]);
+    mysqli_stmt_bind_param($stmt, $typesPage, ...$paramsPage);
+    mysqli_stmt_execute($stmt);
+    $history = mysqli_stmt_get_result($stmt);
+} catch (Throwable $e) {
+    $migrationPending = true;
+    $fbWhere = " WHERE 1=1";
+    $fbTypes = "";
+    $fbParams = [];
+    if ($searchName !== '') {
+        $fbWhere .= " AND dn.name LIKE ?";
+        $fbTypes .= "s";
+        $fbParams[] = "%" . $searchName . "%";
+    }
+    if ($filterBg !== '' && is_valid_blood_group($filterBg)) {
+        $fbWhere .= " AND dn.blood_group = ?";
+        $fbTypes .= "s";
+        $fbParams[] = $filterBg;
+    }
+
+    $cntStmt = mysqli_prepare($conn, "SELECT COUNT(*) AS total FROM donation d JOIN donor dn ON d.donor_id = dn.donor_id" . $fbWhere);
+    if ($fbTypes !== "") {
+        mysqli_stmt_bind_param($cntStmt, $fbTypes, ...$fbParams);
+    }
+    mysqli_stmt_execute($cntStmt);
+    $totalRows  = (int)(mysqli_fetch_assoc(mysqli_stmt_get_result($cntStmt))['total'] ?? 0);
+    $totalPages = max(1, (int)ceil($totalRows / $perPage));
+
+    $fbSql = "SELECT d.donation_id, d.donation_date, d.units_donated, 'Verified' AS verification_status, NULL AS verified_at, NULL AS remarks,
+                     dn.donor_id, dn.name AS donor_name, dn.blood_group, dn.phone,
+                     c.camp_name, c.location, NULL AS verified_hospital
+              FROM donation d
+              JOIN donor dn ON d.donor_id = dn.donor_id
+              LEFT JOIN blood_camp c ON d.camp_id = c.camp_id"
+              . $fbWhere .
+              " ORDER BY d.donation_id DESC LIMIT ? OFFSET ?";
+    $stmt = mysqli_prepare($conn, $fbSql);
+    $fbTypesPage = $fbTypes . "ii";
+    $fbParamsPage = array_merge($fbParams, [$perPage, $offset]);
+    mysqli_stmt_bind_param($stmt, $fbTypesPage, ...$fbParamsPage);
+    mysqli_stmt_execute($stmt);
+    $history = mysqli_stmt_get_result($stmt);
 }
-mysqli_stmt_execute($cntStmt);
-$totalRows  = (int)(mysqli_fetch_assoc(mysqli_stmt_get_result($cntStmt))['total'] ?? 0);
-$totalPages = max(1, (int)ceil($totalRows / $perPage));
-
-$sql = "SELECT d.donation_id, d.donation_date, d.units_donated, d.verification_status, d.verified_at, d.remarks,
-               dn.donor_id, dn.name AS donor_name, dn.blood_group, dn.phone,
-               c.camp_name, c.location,
-               h.hospital_name AS verified_hospital
-        FROM donation d
-        JOIN donor dn ON d.donor_id = dn.donor_id
-        LEFT JOIN blood_camp c ON d.camp_id = c.camp_id
-        LEFT JOIN hospital h ON d.verified_by = h.hospital_id"
-        . $where .
-        " ORDER BY d.donation_id DESC LIMIT ? OFFSET ?";
-
-$stmt = mysqli_prepare($conn, $sql);
-$typesPage = $types . "ii";
-$paramsPage = array_merge($params, [$perPage, $offset]);
-mysqli_stmt_bind_param($stmt, $typesPage, ...$paramsPage);
-mysqli_stmt_execute($stmt);
-$history = mysqli_stmt_get_result($stmt);
 
 $pageTitle = "Donation History";
 include "includes/header.php";
@@ -76,6 +121,13 @@ include "includes/header.php";
         <span>Record New Donation</span>
     </a>
 </section>
+
+<?php if ($migrationPending) { ?>
+    <div class="px-4 py-3 rounded-md border border-yellow-600/20 bg-light-warning-container text-light-on-warning-container flex flex-wrap items-center justify-between gap-2 text-body-md" role="alert">
+        <span><strong>Notice:</strong> Verification columns are not in your database yet.</span>
+        <a href="run_migration.php" class="px-3 py-1 rounded bg-light-secondary text-white font-label text-label-sm">Run Migration Now</a>
+    </div>
+<?php } ?>
 
 <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
     <form method="get" class="px-5 py-4 border-b border-light-outline-variant flex flex-wrap items-center gap-3">
